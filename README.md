@@ -174,6 +174,123 @@ mvnw.cmd -DskipTests spring-boot:run ^
 
 Then run the Angular frontend as in the quick start.
 
+## Cleanup and Teardown (Remove Containers, Data, and Local Artifacts)
+
+When you’re done, here are safe ways to stop and remove everything—both Docker-based and local installs.
+
+### A) Docker MySQL cleanup
+
+- Stop and remove the container (this also removes its data because we didn’t mount a volume):
+
+macOS/Linux/Windows:
+```bash
+docker stop mysql-bookreview
+docker rm mysql-bookreview
+```
+Expected:
+- It stops and removes the container. If it’s already gone, Docker will say it can’t find it—safe to ignore.
+
+- Optional: remove the image if you don’t need it anymore (may fail if used by other containers):
+```bash
+docker rmi mysql:8.0
+```
+
+- Optional: prune unused Docker resources (dangling images/containers/networks). Warning: this removes unused items globally.
+```bash
+docker system prune -f
+# Add -a to also remove all unused images (not just dangling):
+# docker system prune -af
+```
+
+- Reset DB but keep the container running:
+```bash
+docker exec -i mysql-bookreview \
+	mysql -uroot -p1234 -e "DROP DATABASE IF EXISTS bookreview; CREATE DATABASE bookreview;"
+```
+Expected:
+- The `bookreview` database is dropped and recreated empty.
+
+Note: If you used a different host port (e.g., `-p 3308:3306`) or a different container name, adjust commands accordingly.
+
+### B) Local MySQL cleanup (no Docker)
+
+- Drop the database (data removal only):
+
+macOS/Linux:
+```bash
+mysql -u root -p -e "DROP DATABASE IF EXISTS bookreview;"
+```
+
+Windows PowerShell/CMD:
+```cmd
+mysql -u root -p -e "DROP DATABASE IF EXISTS bookreview;"
+```
+
+- Stop the MySQL service (if you started it just for this project):
+	- macOS (Homebrew):
+		```bash
+		brew services stop mysql
+		```
+	- Linux (systemd):
+		```bash
+		sudo systemctl stop mysql || sudo systemctl stop mysqld
+		```
+	- Windows (Services):
+		- Open “Services”, find “MySQL80”, right-click → Stop
+		- Or command-line:
+			```cmd
+			net stop MySQL80
+			```
+
+- Optional: reset the root password back or remove test users if you created any.
+
+### C) Stop dev servers and remove local build artifacts
+
+- Backend (Spring Boot):
+	- Stop with Ctrl+C where it’s running.
+	- Remove build artifacts:
+		```bash
+		cd book-review-app-backend
+		./mvnw clean
+		```
+		Windows:
+		```powershell
+		cd book-review-app-backend
+		.\mvnw.cmd clean
+		```
+
+- Frontend (Angular):
+	- Stop with Ctrl+C where it’s running.
+	- Remove node_modules and lockfile (optional):
+		```bash
+		cd book-review-app-frontend
+		rm -rf node_modules package-lock.json
+		npm cache verify
+		```
+		Windows PowerShell:
+		```powershell
+		cd book-review-app-frontend
+		rmdir /s /q node_modules
+		del /f /q package-lock.json
+		npm cache verify
+		```
+
+- Free busy ports (if processes got stuck):
+	- macOS/Linux (find and kill 8080 or 4200):
+		```bash
+		lsof -i :8080
+		kill -9 <PID>
+		lsof -i :4200
+		kill -9 <PID>
+		```
+	- Windows:
+		```cmd
+		netstat -ano | findstr :8080
+		taskkill /PID <PID> /F
+		netstat -ano | findstr :4200
+		taskkill /PID <PID> /F
+		```
+
 ## Common Issues & Fixes
 
 - Permission denied: `./mvnw`
