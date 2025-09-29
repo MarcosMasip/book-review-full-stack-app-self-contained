@@ -105,6 +105,10 @@ export class AppComponent {
   }
 
   add() {
+    // Ensure dateAdded is always set (FormControl is disabled, reset() clears its value)
+    if (!this.bookReviewForm.get('dateAdded')?.value) {
+      this.bookReviewForm.get('dateAdded')?.setValue(new Date());
+    }
     this.review = this.bookReviewForm.getRawValue();
     console.log(this.review);
     // @ts-ignore
@@ -147,6 +151,8 @@ export class AppComponent {
 
     this.bookReviewForm.reset();
     Object.values(this.bookReviewForm.controls).forEach(control => control.markAsUntouched());
+    // Re-seed the disabled date control so subsequent adds have a value
+    this.bookReviewForm.get('dateAdded')?.setValue(new Date());
     this.reload();
     const closeButton = document.querySelector('[data-bs-dismiss="modal"]');
     if (closeButton) {
