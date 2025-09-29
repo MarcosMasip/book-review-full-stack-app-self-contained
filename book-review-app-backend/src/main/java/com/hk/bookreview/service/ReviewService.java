@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Date;
 
 @Service
 @Transactional
@@ -46,6 +47,10 @@ public class ReviewService {
         if (reviewRepo.existsByBookTitle(reviewDto.getBookTitle())) {
             return "409";
         } else {
+            // Ensure dateAdded is not null (DB column is non-nullable)
+            if (reviewDto.getDateAdded() == null) {
+                reviewDto.setDateAdded(new Date());
+            }
             Review review = modelMapper.map(reviewDto, Review.class);
             reviewRepo.save(review);
             return "200";
